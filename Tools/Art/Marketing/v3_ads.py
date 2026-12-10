@@ -127,6 +127,34 @@ elif KIND == "lockon":
     xs = [p.x for p in pts]; ys = [1 - p.y for p in pts]
     meta["lock"] = [min(xs), min(ys), max(xs), max(ys)]
 
+elif KIND == "launch":
+    # rear three-quarter at deck level: burners glowing at the camera, jet lifting off the bow into the sun,
+    # steam boiling off the catapult track behind it, a second jet waiting on the other catapult
+    DECK = 26.2
+    SUN_R = globals().get("SUN_R", 0.0)
+    CJ = Vector((-8.5, -150, DECK + 5.0))
+    cam = camera(sc, (7, -104, DECK + 2.2), (-9, -160, DECK + 8.0), lens=38, roll=math.radians(-3))
+    sky2(sc, sun_elev=3.0, sun_rot=SUN_R, strength=1.0, altitude=200, aerosol=2.2, ozone=3.0, sun_strength=6.0, sun_color='#ffb070')
+    ocean_waves(sc, z=0.0, size=500, repeat=6, wave_scale=1.4)
+    ocean2(sc, z=-1.0, size=200000, color='#06223a')
+    car = jet2("EXPORT_Carrier", sc, "Navy", "Carrier"); car.location = (0, 0, 0)
+    lj = jet2("EXPORT_Jet_MakoSR9", sc, "Mako", "LaunchJet"); lj.location = CJ
+    lj.rotation_euler = Euler((math.radians(-9), 0, math.radians(4)), "XYZ")
+    flame2(lj, (0.72, 14.8, 0.3), length=9, radius=0.8, strength=220, light=40000)
+    flame2(lj, (-0.72, 14.8, 0.3), length=9, radius=0.8, strength=220, light=40000)
+    area(sc, (20, -120, DECK + 25), CJ, energy=22000, size=24, color='#c8d8ff', name="Fill")
+    random.seed(5)
+    # steam trail along the catapult track behind the jet (towards the camera)
+    for i in range(7):
+        p = Vector((-8.5 + random.uniform(-1.2, 1.2), -136 + i * 3.5, DECK + 0.6 + random.uniform(0, 0.8)))
+        cloud_puff(sc, p, radius=1.4 + i * 0.3, density=0.18, seed=i + 7, name=f"Steam{i}", squash=0.45)
+    # second jet on the waist catapult, burners lit, waiting its turn
+    wj = jet2("EXPORT_ViperIX", sc, "Viper", "WaitJet"); wj.location = (14, -60, DECK + 2.4)
+    wj.rotation_euler = Euler((0, 0, math.radians(-6)), "XYZ")
+    flame2(wj, (0, 14.6, 0.35), length=8, radius=0.65, light=9000)
+    # the wingman already climbing out ahead
+    place("EXPORT_ViperIX", "Viper", (-40, -460, 120), (-20, 0, 8), "Away", flame_len=8)
+
 else:  # catapult
     DECK = 26.2
     CJ = Vector((-8.5, -96, DECK + 1.9))
