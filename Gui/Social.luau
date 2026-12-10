@@ -38,8 +38,8 @@ return function(scope: any, props: { [string]: any })
 				scope:New("UIStroke")({ Thickness = 2, Color = scope:Computed(function(use) local d = use(V.tDaily) return if i == d.day then Theme.Amber else Theme.Line end) }),
 				scope:New("TextLabel")({ BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 18), FontFace = Theme.Display, TextSize = 12,
 					TextColor3 = if i == 7 then Theme.Gold else Theme.Mute, Text = "D" .. i }),
-				scope:New("TextLabel")({ BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 26), FontFace = Theme.Mono, TextSize = 18,
-					TextColor3 = if i == 7 then Theme.Gold else Theme.Ink, Text = tostring(cash) }),
+				scope:New("TextLabel")({ BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 26), FontFace = Theme.Mono, TextSize = if i == EconomyConfig.DailyTrailDay then 13 else 18,
+					TextColor3 = if i == 7 then Theme.Gold else Theme.Ink, Text = if i == EconomyConfig.DailyTrailDay then tostring(cash) .. "\n+TRAIL" else tostring(cash) }),
 			},
 		}))
 	end

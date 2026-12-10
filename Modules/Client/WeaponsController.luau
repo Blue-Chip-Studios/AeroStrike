@@ -560,6 +560,7 @@ local function fireMissile()
 		table.sort(extra, function(a, b) return a.p > b.p end)
 		for i = 1, math.min(#extra, maxLocks - 1) do table.insert(names, extra[i].m.Name) end
 	end
+	Weapons.LastLockedShotAt = os.clock() -- tutorial: a locked launch clears the lock step
 	oRequest:FireServer({ a = "Missile", t = names })
 	for _ = 1, #names do launchEffect(jet) end
 	Weapons.Fired:Fire("Missile")

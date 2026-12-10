@@ -68,8 +68,12 @@ tRayParams.FilterType = Enum.RaycastFilterType.Exclude
 tRayParams.IgnoreWater = false
 
 local nDeadAt = 0
+local nAutoAt, bAutoCancelled = 0, false -- death-screen auto relaunch (FlightConfig.AutoRelaunch)
 local function setPhase(p: string)
-	if p == "Dead" and Flight.Phase ~= "Dead" then nDeadAt = os.clock() end
+	if p == "Dead" and Flight.Phase ~= "Dead" then
+		nDeadAt = os.clock()
+		nAutoAt, bAutoCancelled = os.clock() + FlightConfig.AutoRelaunch.Seconds, false
+	end
 	Flight.Phase = p
 	Store.Values.sPhase:set(p)
 	if p ~= "Flying" then Store.Values.bPullUp:set(false) end
@@ -183,6 +187,66 @@ end
 -- Camera-led aim: rotate the world-space aim direction by this frame's
 -- input (yaw about world up, pitch about the aim's right axis), keep it
 -- within MaxAimAngle of the nose and away from straight up/down.
+-- nose magnetism (touch / gamepad): ease the aim toward the target the pilot is already pointing near
+local function magnet(dt: number, pos: Vector3)
+	if not Input or Input.LastDevice == "KeyboardMouse" then return end
+	local okW, W = pcall(require, script.Parent.WeaponsController)
+	local t = okW and (W :: any).FocusTarget
+	if not t or not t.Parent then return end
+	local hb = t:FindFirstChild("Hitbox") :: BasePart? or t.PrimaryPart
+	if not hb then return end
+	local to = hb.Position - pos
+	if to.Magnitude < 1 then return end
+	to = to.Unit
+	local M = FlightConfig.Magnet
+	local jet = Flight.Jet
+	local Fu = require(ReplicatedStorage.Packages.fusion)
+	local rank = Fu.peek(Store.Values.nRank) :: number
+	local training = jet and jet:GetAttribute("Training") == true
+	local cone, rate
+	if training then cone, rate = M.ConeTraining, M.RateTraining
+	elseif rank <= M.RookieRank then cone, rate = M.ConeRookie, M.RateRookie
+	else cone, rate = (if Input.LastDevice == "Gamepad" then M.ConePad else M.ConeTouch), M.Rate end
+	local a = Flight.AimDir
+	local ang = math.acos(math.clamp(a:Dot(to), -1, 1))
+	if ang > cone or ang < 1e-3 then return end
+	-- while the pilot is steering, the pull is at most half their own input: they can always steer away
+	local inputRate = (Input.State.Aim and Input.State.Aim.Magnitude or 0) / math.max(dt, 1e-3)
+	if inputRate > M.SteerThreshold then rate = math.min(rate, inputRate * M.SteerShare) end
+	local axis = a:Cross(to)
+	if axis.Magnitude < 1e-5 then return end
+	Flight.AimDir = (CFrame.fromAxisAngle(axis.Unit, math.min(ang, rate * dt)) * a).Unit
+end
+
+-- low-rank go-around: bounce off a bad touchdown instead of dying (FlightConfig.GoAround)
+local nGoArounds, oGoJet, nLastGoAround = 0, nil :: Model?, -math.huge
+local function tryGoAround(st: any, hitPos: Vector3, why: string): boolean
+	local GA = FlightConfig.GoAround
+	if Flight.Jet ~= oGoJet then oGoJet = Flight.Jet; nGoArounds = 0 end
+	local Fu = require(ReplicatedStorage.Packages.fusion)
+	local grace = os.clock() - nLastGoAround < 1.5 -- still climbing out of the last one: bounce again, don't count it
+	if not grace then
+		if (Fu.peek(Store.Values.nRank) :: number) > GA.MaxRank or nGoArounds >= GA.PerSortie then return false end
+		nGoArounds += 1
+		nLastGoAround = os.clock()
+	end
+	local flat = Vector3.new(st.CFrame.LookVector.X, 0, st.CFrame.LookVector.Z)
+	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zAxis
+	local dir = (flat + Vector3.new(0, GA.Climb, 0)).Unit
+	local p = Vector3.new(st.CFrame.Position.X, hitPos.Y + GA.Lift, st.CFrame.Position.Z)
+	st.CFrame = CFrame.lookAt(p, p + dir)
+	Flight.AimDir = dir
+	local msg = if why == "belly" then "GEAR UP! GO AROUND - LOWER THE GEAR TO LAND"
+		elseif why == "fast" then "TOO FAST! GO AROUND - THROTTLE BACK TO LAND"
+		else "TOO STEEP! GO AROUND - COME IN SHALLOW"
+	Store.Values.sLaunchResult:set(msg)
+	task.delay(2.5, function()
+		if Fu.peek(Store.Values.sLaunchResult) == msg then Store.Values.sLaunchResult:set("") end
+	end)
+	if not grace then oRequest:FireServer({ a = "GoAround", why = why }) end
+	return true
+end
+
 local MAX_AIM_PITCH = math.rad(84)
 local function updateAimDir(d: Vector2, fwd: Vector3)
 	local a = Flight.AimDir
@@ -337,7 +401,10 @@ local function step(dt: number)
 	-- keep the sim anchored to where physics actually put us (no drift)
 	st.CFrame = CFrame.new(root.Position) * st.CFrame.Rotation
 	local aimDelta = Input:Update(dt)
-	if not Input.State.FreeLook then updateAimDir(aimDelta, st.CFrame.LookVector) end
+	if not Input.State.FreeLook then
+		updateAimDir(aimDelta, st.CFrame.LookVector)
+		magnet(dt, st.CFrame.Position)
+	end
 	-- Studio-only QA autopilot: steer straight at a point (canyon/arch fly-through tests)
 	if RunService:IsStudio() then
 		local tp = LocalPlayer:GetAttribute("TestAimPoint")
@@ -463,9 +530,11 @@ local function step(dt: number)
 			st.CFrame = CFrame.new(hit.Position + hit.Normal * 8 + Vector3.new(0, if Flight.GearDown then rideHeight() else 0, 0)) * st.CFrame.Rotation
 		elseif where and hit.Normal.Y > 0.85 then
 			if not Flight.GearDown then
+				if tryGoAround(st, hit.Position, "belly") then return end
 				crash("BellyLanding")
 				return
 			elseif tooFast or tooSteep then
+				if tryGoAround(st, hit.Position, if tooFast then "fast" else "steep") then return end
 				crash("HardLanding")
 				return
 			end
@@ -675,6 +744,33 @@ function Flight.StartAsync(self)
 	end)
 	RunService.Heartbeat:Connect(step)
 
+	-- DEATH SCREEN AUTO RELAUNCH: counts down on the launch button and relaunches unless the player
+	-- touches anything else (hangar, shop, revive, upgrade...). AFK players are left alone.
+	local UIS = game:GetService("UserInputService")
+	UIS.InputBegan:Connect(function(inp, processed)
+		if Flight.Phase ~= "Dead" or os.clock() - nDeadAt < 0.4 then return end
+		if inp.UserInputType == Enum.UserInputType.MouseMovement then return end
+		bAutoCancelled = true -- any click / tap / key: the player is choosing for themselves
+	end)
+	local nShown = -2
+	RunService.Heartbeat:Connect(function()
+		local function show(n: number) if n ~= nShown then nShown = n; Store.Values.nAutoLaunch:set(n) end end
+		if Flight.Phase ~= "Dead" or bAutoCancelled then show(-1) return end
+		local Fu = require(ReplicatedStorage.Packages.fusion)
+		local AR = FlightConfig.AutoRelaunch
+		if os.clock() - (Input.LastInputAt or 0) > AR.IdleCutoff + (os.clock() - nDeadAt) then show(-1) return end
+		-- (the 12 s revive offer runs alongside the countdown: pausing for it made the death screen ~15 s)
+		if Fu.peek(Store.Values.bHangarOpen) or Fu.peek(Store.Values.bShopOpen) then
+			nAutoAt = math.max(nAutoAt, os.clock() + AR.ResumeDelay) -- paused while something is open
+		end
+		local left = nAutoAt - os.clock()
+		show(math.max(0, math.ceil(left)))
+		if left <= 0 then
+			bAutoCancelled = true
+			if Fu.peek(Store.Values.bFTUEActive) then Flight:Relaunch(true) else Flight:AirStart(true) end
+		end
+	end)
+
 	-- jet removed by server (shot down / reset)
 	Workspace:WaitForChild("Jets").ChildRemoved:Connect(function(c)
 		if c == self.Jet and self.Phase ~= "Loading" then
@@ -683,16 +779,16 @@ function Flight.StartAsync(self)
 	end)
 end
 
-function Flight.Relaunch(self)
+function Flight.Relaunch(self, bAuto: boolean?)
 	if self.Phase == "Dead" then
-		oRequest:FireServer({ a = "Relaunch" })
+		oRequest:FireServer({ a = "Relaunch", auto = bAuto == true })
 	end
 end
 
 -- LAUNCH INTO THE FIGHT: respawn in the air on the edge of the dogfight
-function Flight.AirStart(self)
+function Flight.AirStart(self, bAuto: boolean?)
 	if self.Phase == "Dead" then
-		oRequest:FireServer({ a = "AirStart" })
+		oRequest:FireServer({ a = "AirStart", auto = bAuto == true })
 	end
 end
 

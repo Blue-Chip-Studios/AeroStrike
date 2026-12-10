@@ -41,7 +41,9 @@ local function refresh()
 		local rankNote = if rank < nextJet.RankRequired then string.format("  ·  NEEDS RANK %d", nextJet.RankRequired) else ""
 		Store.Values.sNextJet:set(string.format("NEXT JET: %s   %s / %s%s", string.upper(nextJet.DisplayName), fmt(cash), fmt(nextJet.CashPrice), rankNote))
 		Store.Values.nNextJetFrac:set(frac)
+		Store.Values.tNextJet:set({ name = string.upper(nextJet.DisplayName), price = nextJet.CashPrice })
 	else
+		Store.Values.tNextJet:set({})
 		Store.Values.sNextJet:set("ALL JETS UNLOCKED - UPGRADE THEM IN THE HANGAR")
 		Store.Values.nNextJetFrac:set(1)
 	end

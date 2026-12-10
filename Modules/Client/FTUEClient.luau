@@ -141,7 +141,9 @@ local function step(dt: number)
 		if nGunHits >= FTUEConfig.GunHitsNeeded then complete(idx) end
 	elseif id == "lock_and_fire" then
 		MissionClient.Override = trainingDronePos()
-		-- completed by a missile kill (see CombatEvent handler)
+		-- done when a LOCKED missile leaves the rail (it used to need the kill: 44% of players were lost here)
+		local W = require(script.Parent.WeaponsController) :: any
+		if (W.LastLockedShotAt or 0) > nStepStarted then complete(idx) end
 	elseif id == "first_upgrade" then
 		MissionClient.Override = nil
 		if os.clock() - nStepStarted > 2.5 then complete(idx) end
