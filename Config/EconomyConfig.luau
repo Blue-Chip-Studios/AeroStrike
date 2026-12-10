@@ -41,7 +41,12 @@ return {
 		CashPerStep = 75, -- double +75, triple +150, quad +225, ...
 		Names = { "SPLASH!", "DOUBLE SPLASH!", "TRIPLE SPLASH!", "QUAD SPLASH!", "RAMPAGE!" },
 	},
-	DailyTrack = { 100, 150, 250, 400, 600, 900, 1500 },
+	-- 7-day login ladder, now auto-claimed on join (only 15% of player-days ever claimed it from the panel).
+	-- Day 2 is the big one (D1 return was 2-5%); day 7 adds the Veteran trail.
+	DailyTrack = { 300, 1500, 750, 1000, 2000, 1250, 3000 },
+	DailyTrailDay = 7,
+	DailyTrail = "Veteran",
+	DailyAutoClaimDelay = 20, -- seconds after the profile loads
 	FormationRange = 150,
 	LandingMinFlight = 30, -- seconds airborne before a landing pays the landing bonus again
 	AssistThreshold = 0.25,

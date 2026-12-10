@@ -17,6 +17,7 @@ local Trails: { [string]: Trail } = {
 	Inferno = { Name = "Inferno", Colors = { Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 70, 20) }, Glow = 0.7 },
 	Spectrum = { Name = "Spectrum", Colors = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 200, 40), Color3.fromRGB(60, 220, 120), Color3.fromRGB(60, 140, 255), Color3.fromRGB(190, 80, 255) }, Glow = 0.5 },
 	Phoenix = { Name = "Phoenix", Colors = { Color3.fromRGB(255, 220, 110), Color3.fromRGB(255, 120, 20), Color3.fromRGB(220, 30, 15) }, Glow = 0.85 }, -- Robux (PhoenixTrail / AcePack)
+	Veteran = { Name = "Veteran", Colors = { Color3.fromRGB(255, 215, 90), Color3.fromRGB(255, 255, 255), Color3.fromRGB(80, 160, 255) }, Glow = 0.7 }, -- 7-day login streak
 	BlueChip = { Name = "Blue Chip Squadron", Colors = { Color3.fromRGB(30, 110, 255), Color3.fromRGB(255, 255, 255) }, Glow = 0.5 }, -- group reward
 	-- Season Premium exclusives
 	Chrome = { Name = "Chrome", Colors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(140, 150, 165), Color3.fromRGB(255, 255, 255) }, Glow = 0.8 },

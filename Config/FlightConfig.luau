@@ -64,6 +64,20 @@ return {
 	-- Rookie assists (ranks 1..RookieMaxRank): no G-LOC, automatic gear, forgiving touchdowns
 	RookieMaxRank = 5,
 	RookieStrainCap = 0.9, -- strain stops short of a blackout (the warning still shows)
+	-- nose magnetism (touch / gamepad only): eases the aim onto a target you're already pointing near.
+	-- Controller players fired (95%) but only 25% hit the tutorial drone 3 times and 62% ever got a lock (mouse 97%).
+	-- While the pilot steers, the pull is capped at half their input, so it never wins against a deliberate turn.
+	Magnet = {
+		ConeTraining = math.rad(22), ConeRookie = math.rad(14), ConePad = math.rad(9), ConeTouch = math.rad(7),
+		RateTraining = math.rad(45), RateRookie = math.rad(30), Rate = math.rad(18), -- rad/s of pull at most
+		RookieRank = 3,
+		SteerThreshold = math.rad(5), SteerShare = 0.5, -- steering faster than 5 deg/s caps the pull at half the input rate
+	},
+	-- forgiving landings for low ranks: a too-hard / too-fast / gear-up touchdown bounces you into a go-around
+	-- instead of killing you (hard landings were 7% of all deaths, 1,346 at ranks 1-2 alone)
+	GoAround = { MaxRank = 5, PerSortie = 2, Climb = 0.3, Lift = 14 },
+	-- death screen relaunches by itself unless the player does something else (42% of sessions ended within 25 s of a death)
+	AutoRelaunch = { Seconds = 8, IdleCutoff = 45, ResumeDelay = 3 },
 	RookieTouchdownSpeed = 1.5, -- x the normal touchdown speed limit (was 1.2: 90 rookie hard-landing deaths in a day)
 	RookieTouchdownSink = 2.4, -- x the normal sink limit (was 1.6)
 	-- Rookie survival (ranks 1..RookieMaxRank). Two thirds of rookie deaths were self-inflicted:

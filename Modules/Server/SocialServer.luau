@@ -141,7 +141,11 @@ local function claimDaily(p: Player)
 		d.Streak = streak + 1
 		return d
 	end)
-	Economy:Reward(p, "Daily", { Bank = true, Cash = cash, Label = `DAILY SORTIE PAY · DAY {day}` })
+	Economy:Reward(p, "Daily", { Bank = true, Cash = cash, Label = `DAILY PAY · DAY {day}` })
+	if day == EconomyConfig.DailyTrailDay and EconomyConfig.DailyTrail then
+		local id = EconomyConfig.DailyTrail
+		Economy:SetProfileKey(p, "Trails", function(v) v = v or {}; v[id] = true; return v end)
+	end
 	Analytics:Log(p, "ui_daily_open", { day = day })
 	sendDaily(p)
 end
@@ -221,6 +225,15 @@ end
 
 function Social.InitProfileAsync(self, p: Player)
 	task.delay(4, function() if p.Parent then sendDaily(p) end end)
+	-- auto-claim: the reward used to wait in a panel that only opened on the carrier deck (15% ever claimed)
+	task.delay(EconomyConfig.DailyAutoClaimDelay or 20, function()
+		if not p.Parent then return end
+		local _, _, claimable = dailyState(p)
+		if claimable then
+			claimDaily(p)
+			Analytics:Log(p, "daily_auto")
+		end
+	end)
 end
 
 function Social.PlayerRemoving(self, p: Player)

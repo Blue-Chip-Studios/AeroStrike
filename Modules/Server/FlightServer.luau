@@ -384,13 +384,22 @@ function Flight.StartAsync(self)
 			local s = self.Sorties[oPlayer]
 			if not s or s.Phase == "Dead" then
 				self:Spawn(oPlayer)
+				if t.auto == true then
+					local okA, A = pcall(require, ServerStorage.ServerModules.AnalyticsServer)
+					if okA then A:Log(oPlayer, "redeploy_auto") end
+				end
 			end
+		elseif t.a == "GoAround" then
+			-- low-rank bad touchdown turned into a go-around (FlightConfig.GoAround); analytics only
+			local okA, A = pcall(require, ServerStorage.ServerModules.AnalyticsServer)
+			if okA then A:Log(oPlayer, "go_around", { why = tostring(t.why):sub(1, 8) }) end
 		elseif t.a == "AirStart" then
 			local s = self.Sorties[oPlayer]
 			if not s or s.Phase == "Dead" then
 				if self:AirStart(oPlayer) then
 					local okA, A = pcall(require, ServerStorage.ServerModules.AnalyticsServer)
 					if okA then A:Log(oPlayer, "redeploy_air") end
+					if okA and t.auto == true then A:Log(oPlayer, "redeploy_auto") end
 				end
 			end
 		elseif t.a == "Gear" then

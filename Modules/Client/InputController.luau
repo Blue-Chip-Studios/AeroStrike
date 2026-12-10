@@ -73,8 +73,12 @@ function Input.SetTouch(self, sName: string, bDown: boolean)
 	if sName == "Boost" then bTouchAB = bDown
 	elseif sName == "Guns" then self.State.Guns = bDown
 	elseif sName == "Brake" then self.State.Brake = bDown end
-	if bDown and not was and (sName == "Missile" or sName == "Flare" or sName == "Launch" or sName == "Eject" or sName == "Gear") then
+	if bDown and not was and (sName == "Missile" or sName == "Flare" or sName == "Launch" or sName == "Gear") then
 		fire(sName)
+	end
+	-- touch EJECT is a hold too (like X / Y): one stray tap used to throw the jet away
+	if sName == "Eject" then
+		if bDown and not was then nEjectHeldSince = os.clock() elseif not bDown then nEjectHeldSince = nil end
 	end
 	if bDown and sName == "Boost" then fire("Launch") end -- BOOST also launches from the deck
 end
@@ -203,7 +207,10 @@ function Input.StartAsync(self)
 		if inp == oDragInput then oDragInput = nil end
 	end)
 
+	-- last time the player touched anything (death-screen auto relaunch skips AFK players)
+	UserInputService.InputBegan:Connect(function() self.LastInputAt = os.clock() end)
 	UserInputService.InputChanged:Connect(function(inp)
+		if inp.UserInputType ~= Enum.UserInputType.MouseMovement or inp.Delta.Magnitude > 2 then self.LastInputAt = os.clock() end
 		if inp.KeyCode == Enum.KeyCode.Thumbstick1 then
 			vStick1 = Vector2.new(inp.Position.X, inp.Position.Y)
 		elseif inp.KeyCode == Enum.KeyCode.Thumbstick2 then
@@ -357,7 +364,8 @@ function Input.Update(self, dt: number): Vector2
 		if s.Magnitude < 0.12 then s = Vector2.zero end
 		-- steep response: precise near the centre (tracking a target), full G-pulling rate only at the rim
 		local mag = s.Magnitude
-		s = if mag > 0 then s.Unit * (mag ^ 2.4) else s
+		-- (was ^2.4: half stick gave only 19% turn rate, so controller pilots overshot with full stick)
+		s = if mag > 0 then s.Unit * (mag ^ 1.8) else s
 		d = Vector2.new(s.X, s.Y * inv) * PULL_RAD_PER_S * dt
 	else
 		local md = UserInputService:GetMouseDelta()

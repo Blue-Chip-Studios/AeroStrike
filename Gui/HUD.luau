@@ -544,6 +544,8 @@ return function(scope: any, props: { [string]: any })
 					C.PrimaryButton(scope, { Name = "Relaunch",
 						Text = scope:Computed(function(use)
 							local t = if use(V.bFTUEActive) then "RELAUNCH" else "LAUNCH INTO THE FIGHT"
+							local n = use(V.nAutoLaunch) :: number
+							if n >= 0 then t ..= `  {n}` end
 							return if use(V.bGamepad) then "(A)  " .. t else t
 						end),
 						Position = scope:Computed(function(use) return UDim2.fromScale(if use(V.bReviveOffer) then 0.36 else 0.5, 0.62) end),
@@ -623,14 +625,21 @@ return function(scope: any, props: { [string]: any })
 						[Fusion.OnEvent("Activated")] = function() Flight:Relaunch() end,
 					}),
 					-- come back tomorrow: the next daily pay is waiting (D1 retention was 2%)
-					C.HudText(scope, { Font = Theme.Body, TextSize = 16, Color = Theme.Hud, Position = UDim2.new(0.5, 0, 0.62, 130),
-						Size = UDim2.fromOffset(620, 22),
+					C.HudText(scope, { Name = "Tomorrow", Font = Theme.Display, TextSize = 18, Color = Theme.Amber, Position = UDim2.new(0.5, 0, 0.62, 130),
+						Size = UDim2.fromOffset(760, 24),
 						Text = scope:Computed(function(use)
 							local d = use(V.tDaily) :: any
 							if not d or d.claimable or not d.day then return "" end
 							local EconomyConfig = require(ReplicatedStorage.Config.EconomyConfig)
 							local pay = EconomyConfig.DailyTrack[d.day] or 0
-							return `COME BACK TOMORROW · DAY {d.day} PAY ◉{pay} · KEEP YOUR {math.max(1, (d.streak or 0))}-DAY STREAK`
+							local item = if d.day == EconomyConfig.DailyTrailDay then " + VETERAN TRAIL" else ""
+							local nj = use(V.tNextJet) :: any
+							local cash = use(V.nCash) :: number
+							local goal = ""
+							if nj and nj.price and cash < nj.price then
+								goal = ` → {nj.name} {math.min(cash + pay, nj.price)}/{nj.price}`
+							end
+							return `TOMORROW: ◉{pay}{item}{goal} · {math.max(1, (d.streak or 0))}-DAY STREAK`
 						end) }),
 				},
 			}),
@@ -688,7 +697,7 @@ return function(scope: any, props: { [string]: any })
 								Transparency = scope:Computed(function(use) return if use(V.nPullUpBlink) then 0.05 else 0.6 end) }),
 						},
 					}),
-					C.TouchButton(scope, { Name = "Eject", Label = "EJECT", Color = Color3.fromRGB(255, 245, 240), TextSize = 26, SizePx = 118,
+					C.TouchButton(scope, { Name = "Eject", Label = "HOLD\nEJECT", Color = Color3.fromRGB(255, 245, 240), TextSize = 22, SizePx = 118,
 						Position = UDim2.fromOffset(118, -122),
 						Fill = scope:Computed(function(use)
 							-- rookies: a calm, steady button (no call to action) - their hull repairs out of combat

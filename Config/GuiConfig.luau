@@ -86,7 +86,9 @@ local tValues = {
 	bRookie = false, -- rookie assists active (ranks 1-3)
 	sBossBar = "", -- Flying Fortress countdown / status line
 	tChallenges = {} :: { any }, -- { { Id, Text, Goal, Progress, Cash, Done } } x3
-	sNextJet = "", -- NEXT JET: VIPER IX  1,240 / 6,000
+	sNextJet = "",
+	tNextJet = {}, -- { name, price } of the next cash jet (empty when all owned)
+	nAutoLaunch = -1, -- death-screen auto relaunch countdown (seconds left, -1 = off) -- NEXT JET: VIPER IX  1,240 / 6,000
 	nNextJetFrac = 0,
 	sRankLine = "", -- ACE RANK 3 · 340 XP TO RANK 4
 	bSeasonOpen = false,
