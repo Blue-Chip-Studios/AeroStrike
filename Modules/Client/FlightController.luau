@@ -747,10 +747,16 @@ function Flight.StartAsync(self)
 	-- DEATH SCREEN AUTO RELAUNCH: counts down on the launch button and relaunches unless the player
 	-- touches anything else (hangar, shop, revive, upgrade...). AFK players are left alone.
 	local UIS = game:GetService("UserInputService")
+	-- Only a deliberate keyboard key cancels it. Taps and clicks don't: touch players' thumbs are still on the
+	-- screen when they die, and cancelling on any tap meant it fired for only 235 of ~4,400 deaths (v127).
+	-- Opening the hangar or shop (button, Y, X) pauses it instead; the launch keys just launch.
+	local LAUNCH_KEYS = { [Enum.KeyCode.W] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.Space] = true,
+		[Enum.KeyCode.Up] = true, [Enum.KeyCode.LeftShift] = true }
 	UIS.InputBegan:Connect(function(inp, processed)
 		if Flight.Phase ~= "Dead" or os.clock() - nDeadAt < 0.4 then return end
-		if inp.UserInputType == Enum.UserInputType.MouseMovement then return end
-		bAutoCancelled = true -- any click / tap / key: the player is choosing for themselves
+		if inp.UserInputType == Enum.UserInputType.Keyboard and not LAUNCH_KEYS[inp.KeyCode] and not processed then
+			bAutoCancelled = true
+		end
 	end)
 	local nShown = -2
 	RunService.Heartbeat:Connect(function()

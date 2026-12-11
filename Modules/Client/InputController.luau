@@ -218,21 +218,37 @@ function Input.StartAsync(self)
 		end
 	end)
 
-	UserInputService.LastInputTypeChanged:Connect(function(t)
-		if t == Enum.UserInputType.Touch then
-			self.LastDevice = "Touch"
-		elseif string.find(t.Name, "Gamepad") then
-			self.LastDevice = "Gamepad"
-		elseif t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Keyboard then
-			self.LastDevice = "KeyboardMouse"
-		end
-		Store.Values.bTouch:set(self.LastDevice == "Touch")
-		Store.Values.bGamepad:set(self.LastDevice == "Gamepad")
-	end)
-	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		self.LastDevice = "Touch"
-		Store.Values.bTouch:set(true)
+	local function fromInputType(t: Enum.UserInputType): string?
+		if t == Enum.UserInputType.Touch then return "Touch"
+		elseif string.find(t.Name, "Gamepad") then return "Gamepad"
+		elseif t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Keyboard
+			or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.MouseButton2 then return "KeyboardMouse" end
+		return nil
 	end
+	local function setDevice(d: string?)
+		if not d or d == self.LastDevice then return end
+		self.LastDevice = d
+		Store.Values.bTouch:set(d == "Touch")
+		Store.Values.bGamepad:set(d == "Gamepad")
+	end
+	UserInputService.LastInputTypeChanged:Connect(function(t) setDevice(fromInputType(t)) end)
+	-- CONSOLE FIX: LastInputTypeChanged only fires on a *change*. On Xbox / PlayStation the input type starts as a
+	-- gamepad and never changes, so the game used to stay in mouse mode: triggers fired (bound directly) but the
+	-- sticks never steered and prompts said "left mouse" (console: 24% cleared the guns step, 1.3-minute sessions).
+	-- Pick the starting device from what the hardware actually has, and let real stick input claim it too.
+	if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then
+		setDevice("Gamepad")
+	elseif UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		setDevice("Touch")
+	else
+		setDevice(fromInputType(UserInputService:GetLastInputType()))
+	end
+	UserInputService.InputChanged:Connect(function(inp)
+		if (inp.KeyCode == Enum.KeyCode.Thumbstick1 or inp.KeyCode == Enum.KeyCode.Thumbstick2)
+			and Vector2.new(inp.Position.X, inp.Position.Y).Magnitude > 0.3 then
+			setDevice("Gamepad")
+		end
+	end)
 	-- Studio-only QA: player attribute QA_Device = "Touch" | "Gamepad" | "KeyboardMouse" forces a device mode
 	if RunService:IsStudio() then
 		-- QA_Guns = true holds the trigger; QA_Press = "Missile"/"Flare"/"Launch" taps a button; QA_Throttle = 0..1
