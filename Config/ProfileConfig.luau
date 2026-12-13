@@ -31,6 +31,7 @@ return {
 		Mastery = {}, -- [jetId] = mastery XP (MasteryServer)
 		Prompts = { Fav = 0, Notif = 0 }, -- os.time of the last favourite / notification prompt
 		ShopPaints = {}, -- [paintId] = true (Robux cosmetic paints, CosmeticsConfig)
+		Rounds = { Best = 0, Played = 0, Wins = 0 }, -- RoundServer (best round score)
 		Badges = {}, -- [badgeKey] = true once awarded (saves BadgeService calls)
 		Meta = { FirstDay = 0, LastDay = 0, DaysPlayed = 0, Sessions = 0 }, -- MetricsServer (UTC day numbers)
 	},

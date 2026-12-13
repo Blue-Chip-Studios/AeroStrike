@@ -28,6 +28,8 @@ return {
 		DroneTraining = { Cash = 20, XP = 20 },
 		BountyClaim = { Cash = 0, XP = 300 }, -- cash comes from the bounty value
 		Daily = { Cash = 0, XP = 50 },
+		RoundResult = { Cash = 0, XP = 150 }, -- end of round: cash from RoundConfig.Payout
+		RoundBest = { Cash = 0, XP = 100 }, -- new personal-best round score
 		MultiKill = { Cash = 0, XP = 60 }, -- cash scales with the chain (MultiKill.CashPerStep)
 		Landing = { Cash = 40, XP = 30 }, -- land at the airfield and stop
 		CarrierTrap = { Cash = 80, XP = 60 }, -- harder: short deck, arrestor wire

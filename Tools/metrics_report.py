@@ -257,6 +257,7 @@ def main():
     print(f"  gun accuracy {pct(gh, gs).strip()} ({gh}/{gs} rounds; new {pct(tot.get('mn_gun_hits', 0), tot.get('mn_gun_shots', 0)).strip()})"
           + "   by device: " + ", ".join(f"{d_} {pct(tot.get(f'md_{d_}_gun_hits', 0), tot.get(f'md_{d_}_gun_shots', 0)).strip()}" for d_ in ("Touch", "KBM", "Gamepad")))
     print(f"  air-start redeploys {tot.get('e_redeploy_air', 0)} ({tot.get('e_redeploy_air', 0) / max(tot.get('m_sortie', 1), 1) * 100:.0f}% of sorties)")
+    print(f"  rounds finished {tot.get('e_round_end', 0)} ({tot.get('e_round_end', 0) / max(tot.get('sessions', 1), 1):.2f} per session)   round wins {tot.get('e_round_win', 0)}   personal bests {tot.get('e_round_best', 0)}")
     print(f"  auto relaunches {tot.get('e_redeploy_auto', 0)}   go-arounds {tot.get('e_go_around', 0)}   daily auto-claims {tot.get('e_daily_auto', 0)} (players {tot.get('dau', 0)})")
     print(f"  missiles: {mf} locked + {mu} unguided, hit rate {pct(mh, mf + mu).strip()} (new: {tot.get('mn_msl_fired', 0)} locked, {tot.get('mn_msl_unguided', 0)} unguided, {tot.get('mn_msl_hit', 0)} hits)")
     print(f"  incoming missiles per life: AI {tot.get('m_msl_incoming_ai', 0) / max(so, 1):.2f}, players {tot.get('m_msl_incoming_pvp', 0) / max(so, 1):.2f}"

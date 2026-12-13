@@ -125,6 +125,7 @@ function Economy.Reward(self, oPlayer: Player, sKey: string, opts: { Mult: numbe
 	addXP(oPlayer, nXP, sKey)
 	oEvent:FireClient(oPlayer, { a = "Toast", text = o.Label or sKey, cash = nCash, xp = nXP, kind = sKey })
 	self.OnReward:Fire(oPlayer, sKey, nCash)
+	return nCash
 end
 
 function Economy.Bank(self, oPlayer: Player)

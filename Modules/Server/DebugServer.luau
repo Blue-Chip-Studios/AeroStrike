@@ -96,6 +96,11 @@ function Debug.StartAsync(self)
 			local p = game:GetService("Players"):GetPlayers()[1]
 			require(ServerStorage.ServerModules.EconomyServer):SetProfileKey(p, "Prompts", function() return a or {} end)
 			return game:GetService("HttpService"):JSONEncode(require(ServerStorage.BCDKServer.SMProfile):GetAsync(p, "Prompts"))
+		elseif cmd == "roundLeft" then
+			-- set the seconds left in the current round / results (round QA)
+			return require(ServerStorage.ServerModules.RoundServer):QASetLeft(a or 5)
+		elseif cmd == "roundScore" then
+			return require(ServerStorage.ServerModules.RoundServer):QAScore(game:GetService("Players"):GetPlayers()[1])
 		elseif cmd == "grantProduct" then
 			-- run a developer product's grant for the first player (Studio QA of purchases)
 			local p = game:GetService("Players"):GetPlayers()[1]

@@ -38,9 +38,9 @@ return {
 		-- The game page showed 4 likes / 5 dislikes and ads converted only 14% of clicks into plays.
 		LikeCooldownDays = 7,
 		LikeMinSessionMins = 5,
-		LikeMoments = { MultiKill = true, BossPayout = true, RankUp = true, SeasonTier = true, Mastery = true },
+		LikeMoments = { RoundEnd = true, MultiKill = true, BossPayout = true, RankUp = true, SeasonTier = true, Mastery = true },
 		InviteCooldownDays = 1, -- "invite a friend, you both get +500" (SeasonConfig.Invite pays it when they join)
 		-- moments that trigger a prompt (server -> client "Moment")
-		Moments = { FirstKill = true, MultiKill = true, BossPayout = true, RankUp = true, SeasonTier = true, Mastery = true },
+		Moments = { RoundEnd = true, FirstKill = true, MultiKill = true, BossPayout = true, RankUp = true, SeasonTier = true, Mastery = true },
 	},
 }

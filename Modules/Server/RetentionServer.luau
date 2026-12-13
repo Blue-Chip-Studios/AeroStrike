@@ -353,7 +353,8 @@ function Retention.StartAsync(self)
 	end)
 	Economy.OnMultiKill.Event:Connect(function(p: Player, n: number) if n >= 2 then moment(p, "MultiKill") end end)
 	Economy.OnReward.Event:Connect(function(p: Player, key: string)
-		if key == "FortressShare" then moment(p, "BossPayout") elseif key == "SeasonTier" then moment(p, "SeasonTier") end
+		if key == "FortressShare" then moment(p, "BossPayout") elseif key == "SeasonTier" then moment(p, "SeasonTier")
+		elseif key == "RoundResult" then moment(p, "RoundEnd") end
 	end)
 	MasteryS.OnLevel.Event:Connect(function(p: Player) moment(p, "Mastery") end)
 

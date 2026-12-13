@@ -9,6 +9,7 @@ local Fusion = require(ReplicatedStorage.Packages.fusion)
 local Store = require(ReplicatedStorage.BCDKClient.LMGui.Store)
 local Theme = require(script.Parent.Theme)
 local C = require(script.Parent.Components)
+local RoundConfig = require(ReplicatedStorage.Config.RoundConfig)
 
 local Children = Fusion.Children
 local V = Store.Values
@@ -212,6 +213,102 @@ return function(scope: any, props: { [string]: any })
 					scope:New("UISizeConstraint")({ MaxSize = Vector2.new(900, 64) }),
 				},
 			}),
+
+			-- ROUND PILL (top centre): timer, your rank and points; amber + DOUBLE POINTS in the final minute
+			scope:New("TextLabel")({
+				Name = "RoundPill",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 8),
+				Size = UDim2.fromOffset(560, 30),
+				BackgroundColor3 = Color3.fromRGB(12, 18, 28),
+				BackgroundTransparency = 0.3,
+				FontFace = Theme.Display,
+				TextSize = 17,
+				TextColor3 = scope:Computed(function(use) return if use(V.bFinalPush) then Theme.Amber else Theme.Hud end),
+				Text = scope:Computed(function(use)
+					local t = use(V.sRoundTimer) :: string
+					local s = use(V.sRoundScore) :: string
+					if t == "" then return "" end
+					local line = if s ~= "" then `{t}     {s}` else t
+					return if use(V.bFinalPush) then line .. "     DOUBLE POINTS!" else line
+				end),
+				Visible = scope:Computed(function(use) return use(V.sRoundTimer) ~= "" end),
+				ZIndex = 18,
+				[Children] = {
+					scope:New("UICorner")({ CornerRadius = UDim.new(0, 8) }),
+					scope:New("UIStroke")({ Color = scope:Computed(function(use) return if use(V.bFinalPush) then Theme.Amber else Theme.Hud end),
+						Thickness = 1.5, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+				},
+			}),
+			-- ROUND RESULTS BOARD (15 s ceasefire between rounds)
+			(function()
+				local res = V.tRoundResults
+				local function line(i: number)
+					return scope:New("TextLabel")({
+						Name = "Row" .. i, LayoutOrder = 10 + i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26),
+						FontFace = Theme.Body, TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left,
+						TextColor3 = scope:Computed(function(use)
+							local r = use(res) :: any
+							local row = r.top and r.top[i]
+							return if row and row.you then Theme.Amber else Color3.fromRGB(235, 240, 248)
+						end),
+						Text = scope:Computed(function(use)
+							local r = use(res) :: any
+							local row = r.top and r.top[i]
+							return if row then string.format("%d.  %s   —   %d PTS", i, row.n, row.s) else ""
+						end),
+						Visible = scope:Computed(function(use) local r = use(res) :: any return r.top ~= nil and r.top[i] ~= nil end),
+					})
+				end
+				local rows: { any } = {
+					scope:New("UIListLayout")({ Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+					scope:New("UIPadding")({ PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 22), PaddingRight = UDim.new(0, 22) }),
+					scope:New("UICorner")({ CornerRadius = UDim.new(0, 12) }),
+					scope:New("UIStroke")({ Color = Theme.Amber, Thickness = 2, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+					scope:New("TextLabel")({ LayoutOrder = 1, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), FontFace = Theme.Display, TextSize = 28,
+						TextColor3 = Theme.Amber,
+						Text = scope:Computed(function(use) local r = use(res) :: any return string.format("ROUND %d RESULTS", r.no or 0) end) }),
+					scope:New("TextLabel")({ LayoutOrder = 2, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), FontFace = Theme.Display, TextSize = 24,
+						TextColor3 = Color3.fromRGB(255, 255, 255),
+						Text = scope:Computed(function(use)
+							local r = use(res) :: any
+							return string.format("YOU: #%d OF %d  ·  %d PTS", r.rank or 0, r.n or 0, r.score or 0)
+						end) }),
+				}
+				for i = 1, RoundConfig.TopShown do table.insert(rows, line(i)) end
+				table.insert(rows, scope:New("TextLabel")({ LayoutOrder = 30, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), FontFace = Theme.Display, TextSize = 21,
+					TextColor3 = Color3.fromRGB(120, 230, 160),
+					Text = scope:Computed(function(use)
+						local r = use(res) :: any
+						if not r.paid then return "PLAY 90 S OF A ROUND AND SCORE TO GET PAID" end
+						local streak = if (r.streak or 0) > 1 then string.format("   ·   STREAK x%d", r.streak) else ""
+						return string.format("+◉%d   +%d XP%s", r.cash or 0, r.xp or 0, streak)
+					end) }))
+				table.insert(rows, scope:New("TextLabel")({ LayoutOrder = 31, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), FontFace = Theme.Body, TextSize = 18,
+					TextColor3 = scope:Computed(function(use) local r = use(res) :: any return if r.newBest then Theme.Gold else Color3.fromRGB(200, 210, 225) end),
+					Text = scope:Computed(function(use)
+						local r = use(res) :: any
+						if r.newBest then return "NEW PERSONAL BEST!" end
+						return string.format("PERSONAL BEST: %d PTS", r.best or 0)
+					end) }))
+				table.insert(rows, scope:New("TextLabel")({ LayoutOrder = 32, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), FontFace = Theme.Display, TextSize = 22,
+					TextColor3 = Theme.Amber, Text = V.sRoundNext }))
+				return scope:New("Frame")({
+					Name = "RoundResults",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 48),
+					Size = UDim2.fromOffset(560, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					BackgroundColor3 = Color3.fromRGB(10, 14, 22),
+					BackgroundTransparency = 0.04,
+					ZIndex = 30,
+					Visible = scope:Computed(function(use)
+						local r = use(res) :: any
+						return r.no ~= nil and not use(V.bFTUEActive)
+					end),
+					[Children] = rows,
+				})
+			end)(),
 
 			-- FLIGHT HUD ------------------------------------------------------
 			scope:New("Frame")({

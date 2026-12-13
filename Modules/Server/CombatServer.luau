@@ -126,6 +126,8 @@ local tRookieReload: { [Model]: number } = setmetatable({}, { __mode = "k" }) ::
 
 function Combat.Damage(self, victim: Model, nDmg: number, attacker: Player?, sWeapon: string)
 	if victim:GetAttribute("Dead") or victim:GetAttribute("Friendly") then return end
+	-- round results screen: ceasefire while everyone reads the board (RoundServer)
+	if workspace:GetAttribute("Ceasefire") == true then return end
 	tLastHit[victim] = os.clock()
 	local hp = (victim:GetAttribute("Health") :: number? or 0) - nDmg
 	victim:SetAttribute("Health", math.max(0, hp))
